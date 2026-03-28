@@ -10,7 +10,8 @@
 
 ---
 
-Most AI systems are built the way most software is built: fast, focused on the happy path, tested against average cases. For AI systems that make decisions about people — who gets a benefit, who gets flagged, whose application is prioritised — that's not good enough. These skills make responsible AI practices automatic.
+Most AI systems are built the way most software is built: fast, focused on the happy path, tested against average cases. For AI systems that make decisions about people — who gets a benefit, who gets flagged, whose application is prioritised — that's not good enough.
+These skills make responsible AI practices automatic.
 
 When your agent is building a classifier, it automatically runs a bias assessment. When it's designing an agent pipeline, it enforces human oversight by default. When it's about to mark an AI feature done, it runs a structured alignment review. You don't have to remember — the skills enforce it.
 
