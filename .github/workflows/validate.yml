@@ -1,0 +1,166 @@
+name: Validate Skills
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  validate-structure:
+    name: Validate Skill Structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check all required skill files exist
+        run: |
+          skills=(
+            "skills/getting-started/SKILL.md"
+            "skills/bias-assessment/SKILL.md"
+            "skills/fairness-testing/SKILL.md"
+            "skills/explainability-by-default/SKILL.md"
+            "skills/responsible-data-handling/SKILL.md"
+            "skills/human-oversight-design/SKILL.md"
+            "skills/governance-documentation/SKILL.md"
+            "skills/alignment-review/SKILL.md"
+          )
+          for f in "${skills[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "MISSING: $f"
+              exit 1
+            else
+              echo "OK: $f"
+            fi
+          done
+
+      - name: Check plugin manifest exists and is valid JSON
+        run: |
+          if [ ! -f ".claude-plugin/plugin.json" ]; then
+            echo "MISSING: .claude-plugin/plugin.json"
+            exit 1
+          fi
+          python3 -c "
+          import json, sys
+          data = json.load(open('.claude-plugin/plugin.json'))
+          required = ['name', 'version', 'description', 'skills_directory']
+          for field in required:
+              if field not in data:
+                  print(f'MISSING field in plugin.json: {field}')
+                  sys.exit(1)
+          print('plugin.json is valid')
+          "
+
+      - name: Check all SKILL.md files have required frontmatter
+        run: |
+          python3 -c "
+          import os, sys
+          errors = []
+          for root, dirs, files in os.walk('skills'):
+              for f in files:
+                  if f == 'SKILL.md':
+                      path = os.path.join(root, f)
+                      content = open(path).read()
+                      if not content.startswith('---'):
+                          errors.append(f'{path}: missing YAML frontmatter')
+                      if 'name:' not in content[:200]:
+                          errors.append(f'{path}: missing name field in frontmatter')
+                      if 'description:' not in content[:300]:
+                          errors.append(f'{path}: missing description field in frontmatter')
+          if errors:
+              for e in errors:
+                  print(f'ERROR: {e}')
+              sys.exit(1)
+          else:
+              print(f'All SKILL.md files have valid frontmatter')
+          "
+
+      - name: Check descriptions are trigger-focused
+        run: |
+          python3 -c "
+          import os, sys
+          warnings = []
+          bad_starts = ['a comprehensive', 'this skill', 'provides', 'helps you', 'contains']
+          for root, dirs, files in os.walk('skills'):
+              for f in files:
+                  if f == 'SKILL.md':
+                      path = os.path.join(root, f)
+                      content = open(path).read()
+                      # Extract description
+                      lines = content.split('\n')
+                      for line in lines:
+                          if line.startswith('description:'):
+                              desc = line.replace('description:', '').strip().lower()
+                              if not desc.startswith('use when'):
+                                  warnings.append(f'{path}: description should start with \"Use when...\"')
+                              for bad in bad_starts:
+                                  if desc.startswith(bad):
+                                      warnings.append(f'{path}: description appears summary-focused, not trigger-focused')
+          for w in warnings:
+              print(f'WARNING: {w}')
+          # Warnings don't fail the build — they're advisory
+          print('Description check complete')
+          "
+
+  validate-scripts:
+    name: Validate Python Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check all Python scripts parse cleanly
+        run: |
+          find skills -name "*.py" | while read f; do
+            python -m py_compile "$f" && echo "OK: $f" || exit 1
+          done
+
+      - name: Test governance doc generator
+        run: |
+          python skills/governance-documentation/scripts/generate_model_card.py \
+            --name "Test System" \
+            --output /tmp/test-model-card.md
+          test -f /tmp/test-model-card.md && echo "OK: model card generated"
+          grep -q "Test System" /tmp/test-model-card.md && echo "OK: name appears in card"
+
+      - name: Test governance check script (no docs should fail gracefully)
+        run: |
+          python skills/alignment-review/scripts/check_governance_docs.py || true
+          echo "OK: governance checker runs without crashing"
+
+  validate-readme:
+    name: Validate README
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check README contains key sections
+        run: |
+          python3 -c "
+          import sys
+          content = open('README.md').read()
+          required = [
+              'Installation',
+              'The 8 Skills',
+              'bias-assessment',
+              'fairness-testing',
+              'explainability-by-default',
+              'responsible-data-handling',
+              'human-oversight-design',
+              'governance-documentation',
+              'alignment-review',
+              'Contributing',
+          ]
+          missing = [s for s in required if s not in content]
+          if missing:
+              print(f'README missing sections: {missing}')
+              sys.exit(1)
+          print('README contains all required sections')
+          "

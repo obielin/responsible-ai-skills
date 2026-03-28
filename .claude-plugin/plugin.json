@@ -1,0 +1,27 @@
+{
+  "name": "responsible-ai-skills",
+  "version": "1.0.0",
+  "description": "Responsible AI skills for coding agents — bias assessment, governance documentation, explainability, fairness testing, and alignment review. Auto-activates when building AI systems.",
+  "author": "Linda Oraegbunam",
+  "homepage": "https://github.com/obielin/responsible-ai-skills",
+  "license": "MIT",
+  "keywords": [
+    "responsible-ai",
+    "ai-governance",
+    "bias-detection",
+    "explainability",
+    "fairness",
+    "alignment",
+    "xai",
+    "ai-safety"
+  ],
+  "skills_directory": "skills",
+  "hooks": {
+    "session_start": "You have Responsible AI Skills. **RIGHT NOW, go read**: skills/getting-started/SKILL.md\n\nThese skills activate automatically when you build, train, evaluate, or deploy AI systems. They ensure your AI work is explainable, fair, documented, and accountable. You MUST use the relevant skill before building any AI feature."
+  },
+  "commands": {
+    "rai:bias-check": "Run bias assessment on current model or dataset",
+    "rai:governance-doc": "Generate governance documentation for current AI system",
+    "rai:alignment-review": "Run full alignment review before completing an AI feature"
+  }
+}

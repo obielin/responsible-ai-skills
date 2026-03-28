@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+env/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Generated docs (don't commit generated artefacts)
+docs/model-card.md
+docs/bias-assessment-*.md
+docs/alignment-review-*.md
+incidents/
+
+# Data files (never commit data)
+*.csv
+*.parquet
+*.jsonl
+data/
+datasets/
+
+# Credentials and secrets
+.env
+*.env
+secrets/
+*.key
+*.pem
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Test outputs
+.pytest_cache/
+.coverage
+htmlcov/
+fairness_baseline.json
+agent_audit.jsonl
+example_project.json
